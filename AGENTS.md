@@ -5,7 +5,7 @@ Guía para agentes que trabajen en este repo. El contexto de negocio y el uso es
 ## Qué es
 
 Monitor del rulo MEP → USDT → ARS: consulta precios, evalúa todas las rutas compra × conversión × venta
-y avisa por Telegram cuando la mejor supera un umbral. Corre en AWS Lambda cada 2 minutos en horario
+y avisa por Telegram cuando la mejor supera un umbral. Corre en AWS Lambda cada 10 minutos en horario
 de mercado; también corre local (`python3 -m rulo`).
 
 ## Mapa del código
@@ -53,7 +53,7 @@ terraform plan -var-file=dev.tfvars
 - Excluidos: P2P, Astropay, Xapo y Wallbit (cuentas del exterior que no aceptan USD MEP).
 - Umbral mínimo 1%: por debajo no vale la pena gastar los límites de compra.
 - Comisiones fijas de red se desprecian.
-- Solo opera en horario de mercado (lunes a viernes, 11 a 17, `America/Argentina/Buenos_Aires`).
+- Solo opera en horario de mercado (todos los días, 9 a 1, `America/Argentina/Buenos_Aires`).
 
 ## Infra y AWS
 
@@ -65,7 +65,7 @@ terraform plan -var-file=dev.tfvars
   (`/rulo-bot/dev/telegram-bot-token`, `ignore_changes` en TF) y en `.env` local, que está en `.gitignore`.
 - El zip de la Lambda lo arma `archive_file` desde `rulo/**/*.py` + `config.toml`; cambiar cualquiera
   de los dos y hacer `terraform apply` redeploya.
-- Hay dos schedules (monitor cada 2 min y resumen a las 17 con `{"args": ["--summary"]}`); ambos usan
+- Hay dos schedules (monitor cada 10 min y resumen a la 1 con `{"args": ["--summary"]}`); ambos usan
   `schedule_expression_timezone`, así que el cron está en hora de Argentina.
 - Antes de un `apply` mostrá el plan; no apliques en otras cuentas sin pedirlo.
 

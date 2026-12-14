@@ -1,16 +1,37 @@
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 
+def _local(cfg: dict, now: datetime | None) -> datetime:
+    tz = ZoneInfo(cfg["market"]["timezone"])
+    return (now or datetime.now(tz)).astimezone(tz)
+
+
+def _crosses_midnight(m: dict) -> bool:
+    return time.fromisoformat(m["close"]) <= time.fromisoformat(m["open"])
+
+
 def is_market_open(cfg: dict, now: datetime | None = None) -> bool:
+    """Si close <= open la ventana cruza la medianoche (ej. 09:00 a 01:00); en ese caso
+    `days` refiere al día en que empieza la sesión."""
     m = cfg["market"]
-    local = (now or datetime.now(ZoneInfo(m["timezone"]))).astimezone(ZoneInfo(m["timezone"]))
-    if local.weekday() not in m["days"]:
-        return False
-    return time.fromisoformat(m["open"]) <= local.time() < time.fromisoformat(m["close"])
+    local = _local(cfg, now)
+    t = local.time()
+    opens, closes = time.fromisoformat(m["open"]), time.fromisoformat(m["close"])
+    if not _crosses_midnight(m):
+        return local.weekday() in m["days"] and opens <= t < closes
+    if t >= opens:
+        return local.weekday() in m["days"]
+    return t < closes and (local.weekday() - 1) % 7 in m["days"]
 
 
-def local_today(cfg: dict) -> str:
-    return datetime.now(ZoneInfo(cfg["market"]["timezone"])).date().isoformat()
+def local_today(cfg: dict, now: datetime | None = None) -> str:
+    """Fecha de la sesión: la madrugada previa al cierre (incluido) cuenta como el día anterior,
+    así las métricas y el resumen no se parten a la medianoche."""
+    m = cfg["market"]
+    local = _local(cfg, now)
+    if _crosses_midnight(m) and local.time() <= time.fromisoformat(m["close"]):
+        local -= timedelta(days=1)
+    return local.date().isoformat()

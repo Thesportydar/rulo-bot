@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 
 from rulo.alerts import collapse, decide, format_message, format_summary
 from rulo.evaluator import evaluate
-from rulo.market import is_market_open
+from rulo.market import is_market_open, local_today
 from rulo.models import Quote, Venue
 from rulo.state import EMPTY_STATE, roll_day
 
@@ -131,6 +131,16 @@ class MarketTest(unittest.TestCase):
         self.assertTrue(is_market_open(CFG, datetime(2026, 10, 26, 11, 0, tzinfo=self.tz)))  # lunes
         self.assertFalse(is_market_open(CFG, datetime(2026, 10, 26, 17, 0, tzinfo=self.tz)))
         self.assertFalse(is_market_open(CFG, datetime(2026, 10, 24, 12, 0, tzinfo=self.tz)))  # sábado
+
+    def test_ventana_que_cruza_medianoche(self):
+        cfg = {"market": {"timezone": "America/Argentina/Buenos_Aires", "days": [0, 1, 2, 3, 4, 5, 6], "open": "09:00", "close": "01:00"}}
+        self.assertTrue(is_market_open(cfg, datetime(2026, 10, 24, 23, 30, tzinfo=self.tz)))
+        self.assertTrue(is_market_open(cfg, datetime(2026, 10, 25, 0, 50, tzinfo=self.tz)))
+        self.assertFalse(is_market_open(cfg, datetime(2026, 10, 25, 1, 0, tzinfo=self.tz)))
+        self.assertFalse(is_market_open(cfg, datetime(2026, 10, 25, 8, 50, tzinfo=self.tz)))
+        # la madrugada y el resumen de la 1:00 cuentan para el día en que arrancó la sesión
+        self.assertEqual(local_today(cfg, datetime(2026, 10, 25, 1, 0, tzinfo=self.tz)), "2026-10-24")
+        self.assertEqual(local_today(cfg, datetime(2026, 10, 25, 9, 0, tzinfo=self.tz)), "2026-10-25")
 
 
 if __name__ == "__main__":

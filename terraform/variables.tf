@@ -26,9 +26,9 @@ variable "telegram_chat_id" {
 }
 
 variable "schedule_expression" {
-  description = "Cron en hora de Argentina: cada 2 min, lunes a viernes de 11 a 17"
+  description = "Cron en hora de Argentina: cada 10 min, todos los días de 9 a 1"
   type        = string
-  default     = "cron(0/2 11-16 ? * MON-FRI *)"
+  default     = "cron(0/10 9-23,0 ? * * *)"
 }
 
 variable "schedule_enabled" {
@@ -42,7 +42,7 @@ variable "log_retention_days" {
 }
 
 variable "summary_schedule_expression" {
-  description = "Cron en hora de Argentina para el resumen diario (al cierre del mercado)"
+  description = "Cron en hora de Argentina para el resumen diario (al cierre del horario)"
   type        = string
-  default     = "cron(0 17 ? * MON-FRI *)"
+  default     = "cron(0 1 ? * * *)"
 }

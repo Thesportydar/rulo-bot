@@ -74,7 +74,7 @@ una sola corrida y disparó rulos falsos de +12%.
 Además avisa si hay 5 corridas seguidas sin datos. Una ruta abierta de un día anterior se descarta,
 así el primer aviso de cada día es siempre de apertura.
 
-A las 17:00 manda un **resumen del día** con la mejor ruta (y a qué hora), cantidad de corridas y de
+A la 1:00 manda un **resumen del día** con la mejor ruta (y a qué hora), cantidad de corridas y de
 avisos. Sirve también como señal de vida: si no hubo corridas, el resumen llega como ⚠️.
 
 ## Uso local
@@ -95,8 +95,8 @@ Sin token, los avisos salen por consola. Para correrlo en la Mac cada `interval_
 
 ## Deploy en AWS
 
-Producción corre en Lambda, disparada por EventBridge Scheduler cada 2 minutos, de lunes a viernes de
-11 a 17 hora de Argentina, más un segundo schedule a las 17:00 que invoca `--summary`. El estado va en DynamoDB y el token de Telegram en SSM. Todo entra en el
+Producción corre en Lambda, disparada por EventBridge Scheduler cada 10 minutos, todos los días de
+9 a 1 hora de Argentina, más un segundo schedule a la 1:00 que invoca `--summary`. El estado va en DynamoDB y el token de Telegram en SSM. Todo entra en el
 free tier o cuesta fracciones de centavo por mes.
 
 ```
