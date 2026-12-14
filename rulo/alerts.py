@@ -56,7 +56,7 @@ def format_route(r: Route, sells: list[str] | None = None) -> str:
     transfer = " (sin transferir)" if r.same_broker else ""
     sell_names = " / ".join(e(s) for s in (sells or [r.sell.name]))
     return (
-        f"<b>{_fmt(r.pct)}%</b> · MEP {e(r.buy.name)} {_fmt(r.mep_ask)} → "
+        f"<b>{_fmt(r.pct)}%</b> · Oficial {e(r.buy.name)} {_fmt(r.mep_ask)} → "
         f"convertir en {e(r.convert.name)}{transfer} {_fmt(r.rate, 4)} → "
         f"vender en {sell_names} {_fmt(r.sell_bid)}"
     )

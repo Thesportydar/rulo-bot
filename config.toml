@@ -1,5 +1,5 @@
-# Rulo MEP -> USDT -> ARS
-#   1. buy:     comprar USD MEP con ARS          (se usa el ask, ARS por USD)
+# Rulo dólar oficial -> USDT -> ARS
+#   1. buy:     comprar USD oficial con ARS         (se usa el ask, ARS por USD)
 #   2. convert: convertir USD a USDT             (se usa el ask, USD por USDT)
 #   3. sell:    vender USDT por ARS              (se usa el bid, ARS por USDT)
 # Se evalúan todas las combinaciones buy x convert x sell.
@@ -12,8 +12,8 @@ amount_usdt = 1000
 interval_seconds = 120
 
 [thresholds]
-open_pct = 1.0     # avisar cuando la mejor ruta llega a este %
-strong_pct = 1.5   # marcar como 🔥
+open_pct = 1.5     # avisar cuando la mejor ruta llega a este %
+strong_pct = 2.0   # marcar como 🔥
 improve_pct = 0.3  # volver a avisar si mejora esta cantidad de puntos sobre el último aviso
 close_pct = 0.8    # considerar cerrada por debajo de esto (histéresis para no rebotar)
 top_routes = 5     # cuántas rutas listar en el aviso
@@ -37,24 +37,129 @@ max_age_minutes = 30  # descarta cotizaciones con timestamp más viejo que esto
 enabled = true
 
 [[buy]]
-name = "Cocos"
+name = "Brubank"
+platform = "brubank"
+source = "comparadolar"
+slug = "brubank-ultra"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Ualá"
+platform = "uala"
+source = "comparadolar"
+slug = "uala"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Cocos Bank"
 platform = "cocos"
 source = "comparadolar"
-slug = "cocos"
+slug = "cocos-bank"
 pair = "USD/ARS"
 
 [[buy]]
-name = "Fiwind MEP"
-platform = "fiwind"
-source = "comparadolar"
-slug = "fiwind-mep"
-pair = "USD/ARS"
-
-[[buy]]
-name = "Plus Inversiones"
+name = "Plus"
 platform = "plus"
 source = "comparadolar"
-slug = "plus-inversiones"
+slug = "plus"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Reba"
+platform = "reba"
+source = "comparadolar"
+slug = "reba"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Banco del Sol"
+platform = "bancodelsol"
+source = "comparadolar"
+slug = "banco-del-sol"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Balanz"
+platform = "balanz"
+source = "comparadolar"
+slug = "balanz"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Banco Nación"
+platform = "banconacion"
+source = "comparadolar"
+slug = "banco-nacion"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Banco Provincia"
+platform = "bancoprovincia"
+source = "comparadolar"
+slug = "banco-provincia"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Banco Ciudad"
+platform = "bancociudad"
+source = "comparadolar"
+slug = "banco-ciudad"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Banco Columbia"
+platform = "bancocolumbia"
+source = "comparadolar"
+slug = "banco-columbia"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Banco Hipotecario"
+platform = "bancohipotecario"
+source = "comparadolar"
+slug = "banco-hipotecario"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Banco Bica"
+platform = "bancobica"
+source = "comparadolar"
+slug = "banco-bica"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Banco Masventas"
+platform = "bancomasventas"
+source = "comparadolar"
+slug = "banco-masventas"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Banco Santa Cruz"
+platform = "bancosantacruz"
+source = "comparadolar"
+slug = "banco-santa-cruz"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Bancor"
+platform = "bancor"
+source = "comparadolar"
+slug = "bancor"
+pair = "USD/ARS"
+
+[[buy]]
+name = "ICBC"
+platform = "icbc"
+source = "comparadolar"
+slug = "icbc"
+pair = "USD/ARS"
+
+[[buy]]
+name = "Tienda Dólar"
+platform = "tiendadolar"
+source = "comparadolar"
+slug = "tiendadolar"
 pair = "USD/ARS"
 
 [[convert]]
