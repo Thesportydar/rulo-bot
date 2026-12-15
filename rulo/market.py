@@ -28,10 +28,11 @@ def is_market_open(cfg: dict, now: datetime | None = None) -> bool:
 
 
 def local_today(cfg: dict, now: datetime | None = None) -> str:
-    """Fecha de la sesión: la madrugada previa al cierre (incluido) cuenta como el día anterior,
-    así las métricas y el resumen no se parten a la medianoche."""
+    """Fecha de la sesión: si la ventana cruza la medianoche, la madrugada anterior a la apertura
+    cuenta como el día anterior. Así las métricas no se parten a las 00:00 y el resumen de la 1:00
+    (que EventBridge dispara unos segundos después) todavía ve el día que termina."""
     m = cfg["market"]
     local = _local(cfg, now)
-    if _crosses_midnight(m) and local.time() <= time.fromisoformat(m["close"]):
+    if _crosses_midnight(m) and local.time() < time.fromisoformat(m["open"]):
         local -= timedelta(days=1)
     return local.date().isoformat()

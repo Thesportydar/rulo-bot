@@ -139,7 +139,8 @@ class MarketTest(unittest.TestCase):
         self.assertFalse(is_market_open(cfg, datetime(2026, 10, 25, 1, 0, tzinfo=self.tz)))
         self.assertFalse(is_market_open(cfg, datetime(2026, 10, 25, 8, 50, tzinfo=self.tz)))
         # la madrugada y el resumen de la 1:00 cuentan para el día en que arrancó la sesión
-        self.assertEqual(local_today(cfg, datetime(2026, 10, 25, 1, 0, tzinfo=self.tz)), "2026-10-24")
+        self.assertEqual(local_today(cfg, datetime(2026, 10, 25, 1, 0, 42, tzinfo=self.tz)), "2026-10-24")  # resumen, unos segundos tarde
+        self.assertEqual(local_today(cfg, datetime(2026, 10, 25, 8, 59, tzinfo=self.tz)), "2026-10-24")
         self.assertEqual(local_today(cfg, datetime(2026, 10, 25, 9, 0, tzinfo=self.tz)), "2026-10-25")
 
 
