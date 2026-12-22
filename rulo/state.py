@@ -15,6 +15,7 @@ EMPTY_STATE = {
     "runs": 0,
     "fail_runs": 0,
     "alerts": 0,
+    "caucion_tna": None,  # tasa del último aviso de caución del día
     "best": None,  # {"pct", "route" (HTML), "at" (HH:MM)}
 }
 

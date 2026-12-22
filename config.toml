@@ -32,6 +32,16 @@ close = "01:00"
 [freshness]
 max_age_minutes = 30  # descarta cotizaciones con timestamp más viejo que esto
 
+[caucion]
+# Aviso para pesos ociosos (ej. entre la venta de USDT y la próxima compra). Fuente: A3 Mercados.
+enabled = true
+alert_tna = 40.0            # avisar cuando el promedio de los últimos 30 min llega a esta TNA
+realert_tna = 20.0          # volver a avisar en el día si sube estos puntos más
+min_amount_ars = 10_000_000_000  # operado mínimo en esos 30 min, para ignorar picos con poco volumen
+fee_tna = 1.5               # arancel del broker en puntos de TNA
+# días hábiles sin liquidación (calendario BYMA); definen a cuántos días vence. Completar 2027 cuando se publique.
+no_settlement = ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-24", "2027-03-26"]
+
 [telegram]
 # Token y chat id en .env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 enabled = true

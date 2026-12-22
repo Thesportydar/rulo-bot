@@ -33,6 +33,27 @@ resource "aws_dynamodb_table" "state" {
   }
 }
 
+# --- historial de cotizaciones: un .jsonl.gz por corrida ---
+
+data "aws_caller_identity" "current" {}
+
+resource "aws_s3_bucket" "history" {
+  bucket = "${local.name}-history-${data.aws_caller_identity.current.account_id}"
+
+  lifecycle {
+    # los precios que no se guardaron en su momento no se pueden volver a pedir
+    prevent_destroy = true
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "history" {
+  bucket                  = aws_s3_bucket.history.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
 # --- secreto: el valor real se carga a mano para que no quede en el tfstate ---
 #   aws ssm put-parameter --overwrite --type SecureString --name <nombre> --value <token>
 
@@ -78,6 +99,10 @@ data "aws_iam_policy_document" "lambda" {
     resources = [aws_dynamodb_table.state.arn]
   }
   statement {
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.history.arn}/quotes/*"]
+  }
+  statement {
     actions   = ["ssm:GetParameter"]
     resources = [aws_ssm_parameter.telegram_token.arn]
   }
@@ -102,6 +127,7 @@ resource "aws_lambda_function" "monitor" {
   environment {
     variables = {
       RULO_STATE_TABLE         = aws_dynamodb_table.state.name
+      RULO_HISTORY_BUCKET      = aws_s3_bucket.history.bucket
       TELEGRAM_BOT_TOKEN_PARAM = aws_ssm_parameter.telegram_token.name
       TELEGRAM_CHAT_ID         = var.telegram_chat_id
     }

@@ -1,7 +1,11 @@
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import gzip
+import json
+
+from rulo import caucion, history
 from rulo.alerts import collapse, decide, format_message, format_summary
 from rulo.evaluator import evaluate
 from rulo.market import is_market_open, local_today
@@ -142,6 +146,53 @@ class MarketTest(unittest.TestCase):
         self.assertEqual(local_today(cfg, datetime(2026, 10, 25, 1, 0, 42, tzinfo=self.tz)), "2026-10-24")  # resumen, unos segundos tarde
         self.assertEqual(local_today(cfg, datetime(2026, 10, 25, 8, 59, tzinfo=self.tz)), "2026-10-24")
         self.assertEqual(local_today(cfg, datetime(2026, 10, 25, 9, 0, tzinfo=self.tz)), "2026-10-25")
+
+
+class CaucionTest(unittest.TestCase):
+    tz = ZoneInfo("America/Argentina/Buenos_Aires")
+    closed = {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"}
+    cfg = {"caucion": {"alert_tna": 40, "realert_tna": 20, "min_amount_ars": 100, "fee_tna": 1.5}}
+
+    def item(self, trades, moneda="$", monto=1000):
+        # A3 codifica la hora argentina como si fuera UTC
+        t = [int(datetime(2026, 12, 30, h, m, tzinfo=timezone.utc).timestamp()) for h, m, *_ in trades]
+        return {"tipoEmision": "CAU", "moneda": moneda, "monto": monto, "plazo": "1D", "datosGrafico": {
+            "precios": [{"time": x, "value": tr[2]} for x, tr in zip(t, trades)],
+            "volumenes": [{"time": x, "value": tr[3]} for x, tr in zip(t, trades)]}}
+
+    def test_days_to_settle(self):
+        for day, days in ((date(2026, 12, 22), 1), (date(2026, 12, 23), 5), (date(2026, 12, 29), 1), (date(2026, 12, 30), 5)):
+            self.assertEqual(caucion.days_to_settle(day, self.closed), days)
+
+    def test_parse_uses_recent_vwap_not_last_tick(self):
+        data = [self.item([(11, 0, 20, 1000), (15, 0, 50, 900), (15, 20, 140, 100)]), self.item([(15, 0, 1, 1)], "D", 9999)]
+        c = caucion.parse(data, self.tz, self.closed)
+        self.assertAlmostEqual(c.tna, 59)
+        self.assertEqual((c.days, c.low, c.high, c.amount), (5, 20, 140, 1000))
+        self.assertEqual(c.last, datetime(2026, 12, 30, 15, 20, tzinfo=self.tz))
+        self.assertAlmostEqual(c.net_pct(1.5), 57.5 * 5 / 365)
+        self.assertTrue(caucion.is_live(c, datetime(2026, 12, 30, 15, 30, tzinfo=self.tz)))
+        self.assertFalse(caucion.is_live(c, datetime(2026, 12, 30, 18, 0, tzinfo=self.tz)))
+        self.assertFalse(caucion.is_live(None, NOW))
+        self.assertIsNone(caucion.parse([], self.tz, self.closed))
+
+    def test_alert_once_and_again_if_it_jumps(self):
+        state = dict(EMPTY_STATE)
+        mk = lambda tna, amount=1000: caucion.Caucion(5, tna, tna, tna, tna, amount, NOW)
+        self.assertFalse(caucion.should_alert(mk(30), state, self.cfg))
+        self.assertFalse(caucion.should_alert(mk(140, 5), state, self.cfg))  # pico con poco volumen
+        self.assertTrue(caucion.should_alert(mk(45), state, self.cfg))
+        self.assertFalse(caucion.should_alert(mk(50), state, self.cfg))
+        self.assertTrue(caucion.should_alert(mk(70), state, self.cfg))
+
+
+class HistoryTest(unittest.TestCase):
+    def test_serialize_keeps_every_quote(self):
+        c = caucion.Caucion(5, 45.0, 40.0, 20.0, 60.0, 1e9, NOW)
+        rows = [json.loads(x) for x in gzip.decompress(history.serialize(NOW, QUOTES, c)).splitlines()]
+        self.assertEqual(len(rows), len(QUOTES) + 1)
+        self.assertEqual((rows[2]["slug"], rows[2]["pair"], rows[2]["ask"]), ("fiwind", "USDT/USD", 1.04))
+        self.assertEqual((rows[-1]["slug"], rows[-1]["tna"]), ("caucion", 45.0))
 
 
 if __name__ == "__main__":

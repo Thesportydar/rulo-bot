@@ -7,7 +7,8 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from rulo.alerts import collapse, decide, format_message, format_route, format_summary
+from rulo import caucion, history
+from rulo.alerts import collapse, decide, format_caucion, format_caucion_line, format_message, format_route, format_summary
 from rulo.config import LEGS, load_config, load_dotenv
 from rulo.evaluator import evaluate
 from rulo.market import is_market_open, local_today
@@ -38,6 +39,15 @@ def fetch_all(cfg: dict) -> tuple[list, list[str]]:
             if error:
                 errors.append(error)
     return quotes, errors
+
+
+def fetch_caucion(cfg: dict, tz: ZoneInfo) -> tuple[caucion.Caucion | None, str | None]:
+    if not cfg.get("caucion", {}).get("enabled"):
+        return None, None
+    try:
+        return caucion.fetch(cfg, tz), None
+    except Exception as e:  # noqa: BLE001 - es un extra: si falla, el rulo sigue igual
+        return None, f"caucion: {e}"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -78,7 +88,19 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{stamp} mercado cerrado")
         return 0
 
-    quotes, errors = fetch_all(cfg)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(fetch_caucion, cfg, now.tzinfo)
+        quotes, errors = fetch_all(cfg)
+        cau, cau_error = pending.result()
+    if cau_error:
+        print(f"{stamp} error fuente {cau_error}", file=sys.stderr)
+    if not caucion.is_live(cau, now):
+        cau = None
+    if not args.dry_run:
+        try:
+            history.save(now, quotes, cau)
+        except Exception as e:  # noqa: BLE001 - perder una muestra no puede frenar los avisos
+            print(f"{stamp} error historial: {e}", file=sys.stderr)
     routes, problems = evaluate(cfg, quotes)
     for msg in errors:
         print(f"{stamp} error fuente {msg}", file=sys.stderr)
@@ -91,10 +113,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  ! {p}")
         for r, sells in collapse(routes)[: args.top]:
             print(format_route(r, sells).replace("<b>", "").replace("</b>", ""))
+        if cau:
+            print(format_caucion_line(cau, cfg["caucion"]["fee_tna"]))
         return 0 if routes else 1
 
     notifier = build_notifier(cfg)
     state["runs"] += 1
+    if cau and caucion.should_alert(cau, state, cfg):
+        notifier.send(format_caucion(cau, cfg["caucion"]["fee_tna"]))
     if not routes:
         state["fail_streak"] += 1
         state["fail_runs"] += 1
@@ -112,7 +138,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{stamp} mejor {best.pct:+.2f}% {best.id} mep={best.mep_ask} tasa={best.rate} venta={best.sell_bid} evento={event}")
     if event:
         state["alerts"] += 1
-        notifier.send(format_message(event, routes, cfg["thresholds"]))
+        message = format_message(event, routes, cfg["thresholds"])
+        if cau and event != "close":
+            message += "\n" + format_caucion_line(cau, cfg["caucion"]["fee_tna"])
+        notifier.send(message)
     store.save(state)
     return 0
 

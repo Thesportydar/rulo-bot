@@ -19,6 +19,10 @@ def load_config(path: Path) -> dict:
     th = cfg["thresholds"]
     if th["close_pct"] > th["open_pct"]:
         raise ValueError("config: close_pct tiene que ser <= open_pct")
+    if cfg.get("caucion", {}).get("enabled"):
+        missing = {"alert_tna", "realert_tna", "min_amount_ars", "fee_tna"} - cfg["caucion"].keys()
+        if missing:
+            raise ValueError(f"config: faltan claves en [caucion]: {sorted(missing)}")
     return cfg
 
 

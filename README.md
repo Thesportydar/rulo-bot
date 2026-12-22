@@ -77,6 +77,21 @@ así el primer aviso de cada día es siempre de apertura.
 A la 1:00 manda un **resumen del día** con la mejor ruta (y a qué hora), cantidad de corridas y de
 avisos. Sirve también como señal de vida: si no hubo corridas, el resumen llega como ⚠️.
 
+## Caución
+
+Si la caución en pesos al plazo más corto promedia más de `alert_tna` (40% TNA) en los últimos 30 minutos, manda un aviso 💰 con
+el rendimiento neto hasta el vencimiento. También agrega esa línea a los avisos de rulo. Se configura en `[caucion]`.
+
+## Historial
+
+Cada corrida guarda en S3 todas las cotizaciones que devolvieron las fuentes, sin filtrar, en
+`quotes/dt=AAAA-MM-DD/HHMMSS.jsonl.gz`. Para analizarlas con DuckDB:
+
+```sql
+SELECT at, slug, ask FROM read_json_auto('s3://<bucket>/quotes/*/*.jsonl.gz')
+WHERE pair = 'USDT/USD' ORDER BY at;
+```
+
 ## Uso local
 
 Requiere Python 3.11+, sin dependencias.

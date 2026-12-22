@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 
+from rulo.caucion import Caucion
 from rulo.models import Route
 
 
@@ -73,6 +74,21 @@ def format_message(event: str, routes: list[Route], th: dict) -> str:
     lines += [f"{i}. {format_route(r, sells)}" for i, (r, sells) in enumerate(top, 1)]
     lines += ["", f"Costo por USDT: {_fmt(best.cost_per_usdt)} ARS"]
     return "\n".join(lines)
+
+
+def format_caucion_line(c: Caucion, fee_tna: float) -> str:
+    term = "1 día" if c.days == 1 else f"{c.days} días"
+    return f"Caución a {term}: {_fmt(c.tna, 1)}% TNA = {_fmt(c.net_pct(fee_tna))}% neto"
+
+
+def format_caucion(c: Caucion, fee_tna: float) -> str:
+    return "\n".join([
+        "💰 <b>Caución alta</b>",
+        "",
+        format_caucion_line(c, fee_tna),
+        f"Promedio de los últimos 30 min. En el día: {_fmt(c.tna_day, 1)}% (de {_fmt(c.low, 1)} a {_fmt(c.high, 1)}).",
+        "Solo para pesos que ya tengas: no cubre una suba del dólar.",
+    ])
 
 
 def format_summary(state: dict, day: str) -> str:

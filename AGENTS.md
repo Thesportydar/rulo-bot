@@ -19,6 +19,8 @@ de mercado; también corre local (`python3 -m rulo`).
 | `rulo/evaluator.py` | valida cotizaciones (faltantes, ≤0, viejas, tasa fuera de rango) y arma las rutas ordenadas |
 | `rulo/alerts.py` | máquina de estados open/improve/close (`decide`), formato HTML de avisos y del resumen diario |
 | `rulo/state.py` | estado (ruta abierta + métricas del día, `roll_day`): `FileStore` local o `DynamoStore` si existe `RULO_STATE_TABLE` |
+| `rulo/caucion.py` | caución en pesos de A3 en vivo: promedio de 30 min, días al vencimiento y cuándo avisar |
+| `rulo/history.py` | historial: todas las cotizaciones de cada corrida a S3 (`.jsonl.gz`) si existe `RULO_HISTORY_BUCKET` |
 | `rulo/notifier.py` | Telegram (token por env o SSM) o consola |
 | `rulo/market.py` | horario de mercado y fecha local |
 | `config.toml` | plataformas, umbrales, horario; se empaqueta dentro del zip de la Lambda |
@@ -80,4 +82,7 @@ terraform plan -var-file=dev.tfvars
   `fetch_all` consulta cada (fuente, par) en paralelo para no pasarse del timeout de 60 s.
 - Los descartes por dato atípico y la tasa de la mejor ruta quedan en los logs para poder auditar alertas.
 - `ItemCount` de DynamoDB se actualiza cada ~6 h; para ver el estado usar `get-item` con `pk = "monitor"`.
+- A3 (`resumen/CAU`) manda la hora argentina codificada como UTC y, con el mercado cerrado, sigue devolviendo la última rueda
+  (por eso `is_live`). El aviso usa el promedio de 30 min: el 29/12/2025 hubo un pico de 140% con un promedio diario de 32%.
+- `caucion.no_settlement` en `config.toml` hay que completarlo cada año con el calendario de BYMA.
 - launchd no ve los shims de pyenv; `scripts/install_launchd.sh` resuelve el binario real.
